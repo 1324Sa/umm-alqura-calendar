@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#123E7C">
+<title>Umm Al-Qura Calendar</title>
+<meta name="claude:search" content="A mobile calendar app showing Hijri dates from the Umm Al-Qura calendar alongside Gregorian dates. Browse months in either calendar, convert dates both ways, and see upcoming Islamic and Saudi occasions with countdowns. Blue and gray phone-style interface in Arabic or English, like a Hijri date converter or Islamic calendar app.">
+
+<style>
+:root{
+  --navy:#0F2F5E; --blue:#1E5AA8; --blue2:#2F74D0; --sky:#E7EFFA; --sky2:#D3E2F6;
+  --g50:#F4F6F9; --g100:#E9EDF2; --g200:#D5DBE3; --g400:#9AA4B2; --g600:#5B6676; --g800:#2B3340;
+  --white:#fff; --accent:#0E9F8E;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--g50);color:var(--g800);
+  font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Sans",Roboto,system-ui,sans-serif}
+body{display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100%;display:flex;flex-direction:column;background:var(--g50);position:relative}
+header{background:linear-gradient(150deg,var(--navy),var(--blue) 70%,var(--blue2));color:#fff;
+  padding:calc(14px + env(safe-area-inset-top)) 18px 22px;border-radius:0 0 26px 26px;box-shadow:0 6px 20px rgba(15,47,94,.25)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{font-size:15px;font-weight:600;opacity:.9;display:flex;align-items:center;gap:8px}
+.brand svg{width:22px;height:22px}
+.lang{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:20px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.today-wd{font-size:14px;opacity:.85}
+.today-h{font-size:28px;font-weight:700;margin:4px 0 2px;letter-spacing:.2px}
+.today-g{font-size:15px;opacity:.85}
+main{flex:1;padding:16px 14px calc(90px + env(safe-area-inset-bottom))}
+.card{background:var(--white);border-radius:18px;box-shadow:0 1px 3px rgba(43,51,64,.08),0 4px 14px rgba(43,51,64,.05);padding:14px}
+.seg{display:flex;background:var(--g100);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font:inherit;font-size:14px;color:var(--g600);cursor:pointer}
+.seg button.on{background:var(--white);color:var(--blue);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mtitle{text-align:center;flex:1}
+.mtitle b{display:block;font-size:18px;color:var(--navy)}
+.mtitle small{color:var(--g600);font-size:12.5px}
+.nav{width:38px;height:38px;border-radius:12px;border:0;background:var(--sky);color:var(--blue);font-size:20px;cursor:pointer;display:grid;place-items:center}
+.nav:active{background:var(--sky2)}
+[dir=rtl] .nav svg{transform:scaleX(-1)}
+.nav svg{width:18px;height:18px}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk div{text-align:center;font-size:11.5px;color:var(--g400);padding:6px 0;font-weight:600}
+.wk div.fri{color:var(--blue)}
+.cell{aspect-ratio:1/1.15;padding-bottom:7px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;background:var(--g50);border:1.5px solid transparent;user-select:none}
+.cell.empty{background:transparent;cursor:default}
+.cell .p{font-size:17px;font-weight:600;color:var(--g800);line-height:1.1}
+.cell .s{font-size:10px;color:var(--g400);margin-top:2px;white-space:nowrap}
+.cell.fri .p{color:var(--blue)}
+.cell.today{background:var(--blue)}
+.cell.today .p,.cell.today .s{color:#fff}
+.cell.sel{border-color:var(--blue)}
+.cell.today.sel{border-color:var(--navy)}
+.cell .dot{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.cell.today .dot{background:#fff}
+.detail{margin-top:12px;display:flex;gap:12px;align-items:center}
+.detail .badge{min-width:54px;height:54px;border-radius:14px;background:var(--sky);color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;line-height:1}
+.detail .badge small{font-size:10px;font-weight:600;margin-top:3px}
+.detail .txt{flex:1;min-width:0}
+.detail .l1{font-weight:700;color:var(--navy);font-size:15px}
+.detail .l2{color:var(--g600);font-size:13.5px;margin-top:2px}
+.detail .occ{display:inline-block;margin-top:5px;font-size:12px;background:#E3F5F2;color:#0B7A6E;padding:3px 9px;border-radius:20px;font-weight:600}
+.todaybtn{border:0;background:var(--g100);color:var(--g600);font:inherit;font-size:12.5px;padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+h3{margin:0 0 10px;font-size:15px;color:var(--navy)}
+.sec{margin-bottom:14px}
+label{display:block;font-size:12.5px;color:var(--g600);margin:0 0 6px}
+input,select{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1.5px solid var(--g200);border-radius:12px;background:var(--g50);color:var(--g800);outline:none}
+input:focus,select:focus{border-color:var(--blue2);background:#fff}
+.row{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px}
+.result{margin-top:12px;background:linear-gradient(135deg,var(--sky),#F0F5FC);border-radius:14px;padding:14px;border:1px solid var(--sky2)}
+.result .big{font-size:19px;font-weight:700;color:var(--navy)}
+.result .sm{font-size:13px;color:var(--g600);margin-top:3px}
+.result.err{background:#F6F7F9;border-color:var(--g200)}
+.result.err .big{color:var(--g600);font-size:15px}
+.occ-item{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--g100)}
+.occ-item:last-child{border-bottom:0}
+.occ-item .ic{width:42px;height:42px;border-radius:12px;background:var(--sky);color:var(--blue);display:grid;place-items:center;flex-shrink:0}
+.occ-item .ic.nat{background:var(--g100);color:var(--g600)}
+.occ-item .ic svg{width:20px;height:20px}
+.occ-item .t{flex:1;min-width:0}
+.occ-item .n{font-weight:700;font-size:14.5px;color:var(--g800)}
+.occ-item .d{font-size:12.5px;color:var(--g600);margin-top:2px}
+.occ-item .c{font-size:12px;font-weight:700;color:var(--blue);background:var(--sky);padding:5px 9px;border-radius:10px;white-space:nowrap}
+.note{font-size:11.5px;color:var(--g400);margin-top:12px;line-height:1.6}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+  border-top:1px solid var(--g100);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{flex:1;border:0;background:transparent;font:inherit;font-size:11.5px;color:var(--g400);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;cursor:pointer}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--blue);font-weight:700}
+.tabs button.on svg{background:var(--sky);border-radius:10px;padding:2px 10px;box-sizing:content-box}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 10px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:5px;border:1.5px solid var(--g200);background:#fff;color:var(--g600);border-radius:20px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip.on{border-color:var(--c);color:var(--g800);background:color-mix(in srgb,var(--c) 10%,#fff);font-weight:600}
+.chip:not(.on) i{opacity:.35}
+.cell .mk{position:absolute;bottom:5px;display:flex;gap:3px}
+.cell .mk i{width:6px;height:6px;border-radius:50%}
+.cell.today .mk i{box-shadow:0 0 0 1.5px #fff}
+.cell.pay{background:#EEF3FA}
+.cell.today.pay{background:var(--blue)}
+.evs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.ev{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.ev i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.pc{margin-bottom:14px;border-top:4px solid var(--c)}
+.pc .ph{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pc .pi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);flex-shrink:0}
+.pc .pi svg{width:21px;height:21px}
+.pc .pn{font-weight:700;font-size:16px;color:var(--navy)}
+.pc .ps{font-size:12px;color:var(--g600)}
+.next{border-radius:14px;padding:13px 14px;background:color-mix(in srgb,var(--c) 9%,#F7F9FC);display:flex;align-items:center;gap:12px;cursor:pointer}
+.next .nd{flex:1;min-width:0}
+.next .nl{font-size:12px;color:var(--g600)}
+.next .nb{font-size:18px;font-weight:700;color:var(--g800);margin:2px 0}
+.next .nh{font-size:12.5px;color:var(--g600)}
+.cd{text-align:center;min-width:64px;padding:8px 6px;border-radius:12px;background:var(--c);color:#fff}
+.cd b{display:block;font-size:22px;line-height:1}
+.cd small{font-size:11px}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--g100);cursor:pointer;font-size:13.5px}
+.prow:last-of-type{border-bottom:0}
+.prow .pm{flex:1;min-width:0}
+.prow .pm b{color:var(--g800);font-weight:600}
+.prow .pm div{font-size:12px;color:var(--g400);margin-top:1px}
+.prow .pd{font-size:12px;color:var(--g600);white-space:nowrap}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:8px;background:var(--g100);color:var(--g600);white-space:nowrap}
+.tag.of{background:#E3F5F2;color:#0B7A6E}
+.mv{font-size:11px;color:#B26B00;margin-inline-start:4px}
+.prow .mv{display:block;margin:0}
+.rule{font-size:12.5px;color:var(--g600);line-height:1.7;margin-top:10px;padding:10px 12px;background:var(--g50);border-radius:12px}
+.rule a{color:var(--blue);font-weight:600;text-decoration:none}
+.view{display:none}.view.on{display:block;animation:f .2s ease}
+@keyframes f{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><path d="M14.5 13.2a3 3 0 1 0 0 4.6 2.4 2.4 0 1 1 0-4.6z" fill="currentColor" stroke="none"/></svg>
+        <span id="appName"></span>
+      </div>
+      <button class="lang" id="langBtn">English</button>
+    </div>
+    <div class="today-wd" id="tWd"></div>
+    <div class="today-h" id="tH"></div>
+    <div class="today-g" id="tG"></div>
+  </header>
+
+  <main>
+    <!-- Calendar -->
+    <section class="view on" id="v-cal">
+      <div class="card">
+        <div class="seg">
+          <button id="mH" class="on"></button>
+          <button id="mG"></button>
+        </div>
+        <div class="mhead">
+          <button class="nav" id="prev" aria-label="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="mtitle"><b id="mT"></b><small id="mS"></small></div>
+          <button class="nav" id="next" aria-label="next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="wk" id="wk"></div>
+        <div class="grid" id="grid"></div>
+      </div>
+      <div class="card detail" id="detail" style="margin-top:12px"></div>
+    </section>
+
+    <!-- Payments -->
+    <section class="view" id="v-pay">
+      <div id="payList"></div>
+      <div class="note" id="payNote" style="margin:0 4px 10px"></div>
+    </section>
+
+    <!-- Converter -->
+    <section class="view" id="v-conv">
+      <div class="card sec">
+        <h3 id="cg2h"></h3>
+        <label id="lGd"></label>
+        <input type="date" id="gIn">
+        <div class="result" id="gOut"></div>
+      </div>
+      <div class="card sec">
+        <h3 id="ch2g"></h3>
+        <div class="row">
+          <div><label id="lD"></label><select id="hD"></select></div>
+          <div><label id="lM"></label><select id="hM"></select></div>
+          <div><label id="lY"></label><input type="number" id="hY" inputmode="numeric" min="1356" max="1500"></div>
+        </div>
+        <div class="result" id="hOut"></div>
+      </div>
+    </section>
+
+    <!-- Occasions -->
+    <section class="view" id="v-occ">
+      <div class="card">
+        <h3 id="occT"></h3>
+        <div id="occList"></div>
+        <div class="note" id="occNote"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="on" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg><span id="tb1"></span></button>
+    <button data-v="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h3"/></svg><span id="tb4"></span></button>
+    <button data-v="conv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg><span id="tb2"></span></button>
+    <button data-v="occ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span id="tb3"></span></button>
+  </nav>
+</div>
+
+<script>
+/* ===== Umm Al-Qura engine (uses the official Umm al-Qura tables built into ICU) ===== */
+const DAY = 864e5;
+const HF = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {timeZone:'UTC', year:'numeric', month:'numeric', day:'numeric'});
+const utc = (y, m, d) => { const t = new Date(Date.UTC(2000, m - 1, d)); t.setUTCFullYear(y); return t; };
+const addDays = (dt, n) => new Date(dt.getTime() + n * DAY);
+const sameDay = (a, b) => a && b && a.getTime() === b.getTime();
+function toHijri(dt){
+  const r = {};
+  for (const p of HF.formatToParts(dt)) if (p.type === 'year' || p.type === 'month' || p.type === 'day') r[p.type[0]] = +p.value;
+  return {y:r.y, m:r.m, d:r.d};
+}
+function fromHijri(y, m, d){
+  let dt = new Date(Date.UTC(622, 6, 19) + Math.round((y - 1) * 354.36667 + (m - 1) * 29.5306 + (d - 1)) * DAY);
+  for (let i = 0; i < 40; i++){
+    const h = toHijri(dt);
+    const diff = ((y - h.y) * 12 + (m - h.m)) * 30 + (d - h.d);
+    if (diff === 0) return dt;
+    dt = addDays(dt, diff);
+  }
+  return null; // date does not exist (e.g. day 30 of a 29-day month)
+}
+function hijriMonthLen(y, m){
+  const a = fromHijri(y, m, 1), ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return Math.round((fromHijri(ny, nm, 1) - a) / DAY);
+}
+function todayUTC(){ const n = new Date(); return utc(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+
+/* ===== Text ===== */
+const T = {
+  ar:{
+    app:'تقويم أم القرى', other:'English', hijri:'هجري', greg:'ميلادي', hSuffix:'هـ', gSuffix:'م',
+    hMonths:['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'],
+    gMonths:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+    days:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
+    sdays:['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'],
+    tabs:['التقويم','التحويل','المناسبات'], today:'اليوم', payTab:'المواعيد',
+    cat:{sal:'الرواتب', ca:'حساب المواطن', ss:'الضمان الاجتماعي', occ:'المناسبات'},
+    catFull:{sal:'رواتب موظفي الدولة', ca:'دعم حساب المواطن', ss:'معاش الضمان الاجتماعي المطوّر'},
+    catSub:{sal:'المدنيون والعسكريون', ca:'الدعم الشهري للأسر المستحقة', ss:'للأسر المؤهلة'},
+    item:{sal:(m)=>`راتب شهر ${m}`, ca:(m)=>`دفعة شهر ${m}`, ss:(m)=>`معاش شهر ${m}`},
+    rule:{
+      sal:'تُصرف يوم 27 من كل شهر ميلادي. إذا وافق الجمعة تُصرف الخميس قبله، وإذا وافق السبت تُصرف الأحد بعده.',
+      ca:'يُودع يوم 10 من كل شهر ميلادي. إذا وافق الجمعة يُودع الخميس قبله، وإذا وافق السبت يُودع الأحد بعده.',
+      ss:'يُصرف في اليوم الأول من كل شهر ميلادي، وتُعلن الأهلية يوم 27 من الشهر السابق. إذا وافق الجمعة يُصرف الخميس قبله، وإذا وافق السبت يُصرف الأحد بعده.'
+    },
+    src:'المصدر:', srcName:{sal:'وزارة المالية — جدول مواعيد صرف الرواتب', ca:'البوابة الرسمية لبرنامج حساب المواطن', ss:'وزارة الموارد البشرية والتنمية الاجتماعية'},
+    next:'الموعد القادم', daysLeft:'يوم', todayPay:'اليوم', official:'رسمي', expected:'متوقع',
+    moved:{fri:'قُدِّم من الجمعة', sat:'أُجِّل من السبت', ovr:'تعديل رسمي بسبب العيد'},
+    payNote:'«رسمي» يعني أن التاريخ منشور في جدول الجهة. «متوقع» محسوب من القاعدة المعتمدة، وقد تعدّله الجهة إذا وافق عيدًا أو إجازة رسمية، فيُعتمد إعلانها.',
+    g2h:'من ميلادي إلى هجري', h2g:'من هجري إلى ميلادي', gDate:'التاريخ الميلادي', day:'اليوم', month:'الشهر', year:'السنة',
+    only29:(m)=>`شهر ${m} في هذه السنة 29 يومًا فقط`, range:'أدخل سنة بين 1356 و 1500 هـ',
+    occT:'المناسبات القادمة', inDays:(n)=> n===0?'اليوم': n===1?'غدًا': n===2?'بعد يومين': n<=10?`بعد ${n} أيام`:`بعد ${n} يومًا`,
+    note:'التواريخ الهجرية وفق تقويم أم القرى المعتمد في المملكة العربية السعودية. قد تختلف بداية رمضان والعيدين بيوم وفق رؤية الهلال المعلنة رسميًا.',
+    daysCount:(n)=>`${n} يومًا`,
+    occ:{newyear:'رأس السنة الهجرية', ashura:'يوم عاشوراء', ramadan:'بداية شهر رمضان', fitr:'عيد الفطر', arafah:'يوم عرفة', adha:'عيد الأضحى', founding:'يوم التأسيس', flag:'يوم العلم', national:'اليوم الوطني'}
+  },
+  en:{
+    app:'Umm Al-Qura Calendar', other:'العربية', hijri:'Hijri', greg:'Gregorian', hSuffix:'AH', gSuffix:'',
+    hMonths:['Muharram','Safar','Rabi al-Awwal','Rabi al-Thani','Jumada al-Ula','Jumada al-Akhirah','Rajab','Shaban','Ramadan','Shawwal','Dhu al-Qadah','Dhu al-Hijjah'],
+    gMonths:['January','February','March','April','May','June','July','August','September','October','November','December'],
+    days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+    sdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    tabs:['Calendar','Convert','Occasions'], today:'Today', payTab:'Payments',
+    cat:{sal:'Salaries', ca:"Citizen's Account", ss:'Social Security', occ:'Occasions'},
+    catFull:{sal:'Government salaries', ca:"Citizen's Account support", ss:'Developed Social Security pension'},
+    catSub:{sal:'Civil and military employees', ca:'Monthly support for eligible families', ss:'For eligible families'},
+    item:{sal:(m)=>`${m} salary`, ca:(m)=>`${m} payment`, ss:(m)=>`${m} pension`},
+    rule:{
+      sal:'Paid on the 27th of each Gregorian month. If it falls on a Friday it is paid the Thursday before; if on a Saturday, the Sunday after.',
+      ca:'Deposited on the 10th of each Gregorian month. If it falls on a Friday it is deposited the Thursday before; if on a Saturday, the Sunday after.',
+      ss:'Paid on the 1st of each Gregorian month; eligibility is announced on the 27th of the month before. If it falls on a Friday it is paid the Thursday before; if on a Saturday, the Sunday after.'
+    },
+    src:'Source:', srcName:{sal:'Ministry of Finance — salary payment schedule', ca:"Citizen's Account official portal", ss:'Ministry of Human Resources and Social Development'},
+    next:'Next payment', daysLeft:'days', todayPay:'Today', official:'Official', expected:'Expected',
+    moved:{fri:'moved up from Friday', sat:'moved from Saturday', ovr:'official Eid change'},
+    payNote:'"Official" means the date appears in the authority\'s published schedule. "Expected" is calculated from the official rule and may be changed if it falls on an Eid or public holiday — the authority\'s announcement prevails.',
+    g2h:'Gregorian → Hijri', h2g:'Hijri → Gregorian', gDate:'Gregorian date', day:'Day', month:'Month', year:'Year',
+    only29:(m)=>`${m} has only 29 days this year`, range:'Enter a year between 1356 and 1500 AH',
+    occT:'Upcoming occasions', inDays:(n)=> n===0?'Today': n===1?'Tomorrow':`In ${n} days`,
+    note:'Hijri dates follow the Umm Al-Qura calendar, the official calendar of Saudi Arabia. The start of Ramadan and the two Eids may differ by a day based on the officially announced moon sighting.',
+    daysCount:(n)=>`${n} days`,
+    occ:{newyear:'Islamic New Year', ashura:'Day of Ashura', ramadan:'Start of Ramadan', fitr:'Eid al-Fitr', arafah:'Day of Arafah', adha:'Eid al-Adha', founding:'Founding Day', flag:'Flag Day', national:'Saudi National Day'}
+  }
+};
+const HIJRI_OCC = [[1,1,'newyear'],[1,10,'ashura'],[9,1,'ramadan'],[10,1,'fitr'],[12,9,'arafah'],[12,10,'adha']];
+const GREG_OCC  = [[2,22,'founding'],[3,11,'flag'],[9,23,'national']];
+function occasionKey(dt){
+  const h = toHijri(dt);
+  for (const [m, d, k] of HIJRI_OCC) if (h.m === m && h.d === d) return k;
+  for (const [m, d, k] of GREG_OCC) if (dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d) return k;
+  return null;
+}
+
+/* ===== Payment schedules =====
+   Salaries: Ministry of Finance (mof.gov.sa) — 27th of each Gregorian month; Fri -> Thu before, Sat -> Sun after.
+   Citizen's Account: ca.gov.sa — 10th of each Gregorian month; Fri -> Thu before, Sat -> Sun after.
+   Social Security: HRSD (hrsd.gov.sa) — 1st of each Gregorian month; Fri -> Thu before, Sat -> Sun after
+   (e.g. May 2026 paid Thu 30 Apr, Aug 2026 paid Sun 2 Aug). */
+const CATS = {
+  sal:{color:'#1E5AA8', day:27, from:2018, url:'https://www.mof.gov.sa/mediacenter/Payroll/Pages/2026.aspx',
+       icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3 12.5h18"/></svg>'},
+  ca: {color:'#0E9F8E', day:10, from:2018, url:'https://www.ca.gov.sa',
+       icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>'},
+  ss: {color:'#7A5AC8', day:1, from:2023, url:'https://www.hrsd.gov.sa',
+       icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'}
+};
+const OCC_COLOR = '#8A94A3';
+// Officially published exceptions (Eid al-Adha 1447): MoF moved May 2026 salaries to 24 May; HRSD moved June 2026 pension to 25 May.
+const OVERRIDES = {'sal-2026-5':[2026,5,24], 'ss-2026-6':[2026,5,25]};
+// Years whose dates were checked against an officially published table
+const OFFICIAL_YEARS = {sal:[2026]};
+const PAY = new Map();   // time -> [{c,y,m,dt,official,moved}]
+const PAY_LIST = {sal:[], ca:[], ss:[]};
+(function buildPayments(){
+  for (const c of Object.keys(CATS)){
+    for (let y = CATS[c].from; y <= 2076; y++) for (let m = 1; m <= 12; m++){
+      const base = utc(y, m, CATS[c].day), ov = OVERRIDES[`${c}-${y}-${m}`];
+      let dt = base, moved = null;
+      if (ov){ dt = utc(...ov); moved = 'ovr'; }
+      else if (base.getUTCDay() === 5){ dt = addDays(base, -1); moved = 'fri'; }
+      else if (base.getUTCDay() === 6){ dt = addDays(base, 1); moved = 'sat'; }
+      const e = {c, y, m, dt, moved, official: !!ov || (OFFICIAL_YEARS[c] || []).includes(y)};
+      PAY_LIST[c].push(e);
+      const k = dt.getTime(); if (!PAY.has(k)) PAY.set(k, []); PAY.get(k).push(e);
+    }
+  }
+})();
+
+/* ===== State ===== */
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+let lang = store.get('lang') || ((navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en');
+let mode = store.get('mode') || 'h';
+let today = todayUTC();
+let selected = today;
+let filters = {sal:true, ca:true, ss:true, occ:true};
+try { Object.assign(filters, JSON.parse(store.get('filters') || '{}')); } catch(e){}
+let viewH = toHijri(today);          // {y,m} for Hijri mode
+let viewG = {y:today.getUTCFullYear(), m:today.getUTCMonth() + 1};
+const $ = (id) => document.getElementById(id);
+const t = () => T[lang];
+
+const fmtH = (dt) => { const h = toHijri(dt); return `${h.d} ${t().hMonths[h.m - 1]} ${h.y} ${t().hSuffix}`; };
+const fmtG = (dt) => `${dt.getUTCDate()} ${t().gMonths[dt.getUTCMonth()]} ${dt.getUTCFullYear()}${t().gSuffix ? ' ' + t().gSuffix : ''}`;
+const wd = (dt) => t().days[dt.getUTCDay()];
+
+/* ===== Render ===== */
+function renderStatic(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  $('appName').textContent = t().app; document.title = t().app;
+  $('langBtn').textContent = t().other;
+  $('mH').textContent = t().hijri; $('mG').textContent = t().greg;
+  $('tb1').textContent = t().tabs[0]; $('tb2').textContent = t().tabs[1]; $('tb3').textContent = t().tabs[2]; $('tb4').textContent = t().payTab;
+  $('payNote').textContent = t().payNote;
+  $('cg2h').textContent = t().g2h; $('ch2g').textContent = t().h2g; $('lGd').textContent = t().gDate;
+  $('lD').textContent = t().day; $('lM').textContent = t().month; $('lY').textContent = t().year;
+  $('occT').textContent = t().occT; $('occNote').textContent = t().note;
+  $('wk').innerHTML = t().sdays.map((d, i) => `<div class="${i === 5 ? 'fri' : ''}">${d}</div>`).join('');
+  const hm = $('hM'), keep = hm.value;
+  hm.innerHTML = t().hMonths.map((n, i) => `<option value="${i + 1}">${i + 1} - ${n}</option>`).join('');
+  if (keep) hm.value = keep;
+  $('tWd').textContent = wd(today);
+  $('tH').textContent = fmtH(today);
+  $('tG').textContent = fmtG(today);
+}
+
+function renderCalendar(){
+  $('mH').classList.toggle('on', mode === 'h'); $('mG').classList.toggle('on', mode === 'g');
+  let start, len;
+  if (mode === 'h'){
+    start = fromHijri(viewH.y, viewH.m, 1); len = hijriMonthLen(viewH.y, viewH.m);
+    $('mT').textContent = `${t().hMonths[viewH.m - 1]} ${viewH.y} ${t().hSuffix}`;
+    const end = addDays(start, len - 1);
+    const g1 = t().gMonths[start.getUTCMonth()], g2 = t().gMonths[end.getUTCMonth()];
+    const y1 = start.getUTCFullYear(), y2 = end.getUTCFullYear();
+    $('mS').textContent = (y1 === y2 ? (g1 === g2 ? g1 : `${g1} – ${g2}`) + ` ${y1}` : `${g1} ${y1} – ${g2} ${y2}`) + ' · ' + t().daysCount(len);
+  } else {
+    start = utc(viewG.y, viewG.m, 1);
+    len = Math.round((utc(viewG.m === 12 ? viewG.y + 1 : viewG.y, viewG.m === 12 ? 1 : viewG.m + 1, 1) - start) / DAY);
+    $('mT').textContent = `${t().gMonths[viewG.m - 1]} ${viewG.y}`;
+    const h1 = toHijri(start), h2 = toHijri(addDays(start, len - 1));
+    $('mS').textContent = h1.y === h2.y
+      ? `${t().hMonths[h1.m - 1]} – ${t().hMonths[h2.m - 1]} ${h1.y} ${t().hSuffix}`
+      : `${t().hMonths[h1.m - 1]} ${h1.y} – ${t().hMonths[h2.m - 1]} ${h2.y} ${t().hSuffix}`;
+  }
+  let html = '';
+  for (let i = 0; i < start.getUTCDay(); i++) html += '<div class="cell empty"></div>';
+  for (let i = 0; i < len; i++){
+    const dt = addDays(start, i), h = toHijri(dt), gd = dt.getUTCDate();
+    let p, s;
+    if (mode === 'h'){ p = h.d; s = gd === 1 ? t().gMonths[dt.getUTCMonth()].slice(0, lang === 'ar' ? 6 : 3) : gd; }
+    else { p = gd; s = h.d === 1 ? t().hMonths[h.m - 1].split(' ')[0].slice(0, lang === 'ar' ? 6 : 4) : h.d; }
+    const cls = ['cell'];
+    if (dt.getUTCDay() === 5) cls.push('fri');
+    if (sameDay(dt, today)) cls.push('today');
+    if (sameDay(dt, selected)) cls.push('sel');
+    const pays = (PAY.get(dt.getTime()) || []).filter(e => filters[e.c]);
+    const marks = pays.map(e => CATS[e.c].color);
+    if (filters.occ && occasionKey(dt)) marks.push(OCC_COLOR);
+    if (pays.length) cls.push('pay');
+    html += `<div class="${cls.join(' ')}" data-t="${dt.getTime()}"><span class="p">${p}</span><span class="s">${s}</span>${marks.length ? `<span class="mk">${marks.map(c => `<i style="background:${c}"></i>`).join('')}</span>` : ''}</div>`;
+  }
+  $('grid').innerHTML = html;
+  renderDetail();
+}
+
+function renderDetail(){
+  const dt = selected, h = toHijri(dt), k = occasionKey(dt);
+  const isToday = sameDay(dt, today);
+  $('detail').innerHTML = `
+    <div class="badge">${mode === 'h' ? h.d : dt.getUTCDate()}<small>${t().sdays[dt.getUTCDay()]}</small></div>
+    <div class="txt">
+      <div class="l1">${wd(dt)} · ${mode === 'h' ? fmtH(dt) : fmtG(dt)}</div>
+      <div class="l2">${mode === 'h' ? fmtG(dt) : fmtH(dt)}</div>
+      ${evChips(dt, k)}
+    </div>
+    ${isToday ? '' : `<button class="todaybtn" id="goToday">${t().today}</button>`}`;
+  const b = $('goToday'); if (b) b.onclick = goToday;
+}
+
+function goToday(){
+  today = todayUTC(); selected = today;
+  viewH = toHijri(today); viewG = {y:today.getUTCFullYear(), m:today.getUTCMonth() + 1};
+  renderCalendar();
+}
+
+function step(dir){
+  if (mode === 'h'){ let m = viewH.m + dir, y = viewH.y; if (m > 12){ m = 1; y++; } if (m < 1){ m = 12; y--; } if (y < 1356 || y > 1500) return; viewH = {y, m}; }
+  else { let m = viewG.m + dir, y = viewG.y; if (m > 12){ m = 1; y++; } if (m < 1){ m = 12; y--; } if (y < 1937 || y > 2076) return; viewG = {y, m}; }
+  renderCalendar();
+}
+
+function setMode(m){
+  mode = m; store.set('mode', m);
+  // keep the selected day visible when switching
+  viewH = toHijri(selected); viewG = {y:selected.getUTCFullYear(), m:selected.getUTCMonth() + 1};
+  renderCalendar();
+}
+
+/* ===== Payments UI ===== */
+function evChips(dt, k){
+  const pays = PAY.get(dt.getTime()) || [];
+  let h = pays.map(e => `<span class="ev" style="--c:${CATS[e.c].color}"><i></i>${t().item[e.c](t().gMonths[e.m - 1])}</span>`).join('');
+  if (k) h += `<span class="ev" style="--c:${OCC_COLOR}"><i></i>${t().occ[k]}</span>`;
+  return h ? `<div class="evs">${h}</div>` : '';
+}
+function renderChips(){
+  $('chips').innerHTML = ['sal', 'ca', 'ss', 'occ'].map(c =>
+    `<button class="chip ${filters[c] ? 'on' : ''}" data-c="${c}" style="--c:${c === 'occ' ? OCC_COLOR : CATS[c].color}"><i></i>${t().cat[c]}</button>`).join('');
+}
+function tagFor(e){
+  if (e.dt < today) return '';
+  return e.official ? `<span class="tag of">${t().official}</span>` : `<span class="tag">${t().expected}</span>`;
+}
+function renderPay(){
+  $('payList').innerHTML = ['sal', 'ca', 'ss'].map(c => {
+    const list = PAY_LIST[c], i = list.findIndex(e => e.dt >= today);
+    if (i < 0) return '';
+    const n = list[i], left = Math.round((n.dt - today) / DAY), rest = list.slice(i + 1, i + 7);
+    const mv = (e) => e.moved ? `<span class="mv">${t().moved[e.moved]}</span>` : '';
+    return `<div class="card pc" style="--c:${CATS[c].color}">
+      <div class="ph"><div class="pi">${CATS[c].icon}</div><div><div class="pn">${t().catFull[c]}</div><div class="ps">${t().catSub[c]}</div></div></div>
+      <div class="next" data-t="${n.dt.getTime()}">
+        <div class="nd"><div class="nl">${t().next} · ${t().item[c](t().gMonths[n.m - 1])} ${tagFor(n)}</div>
+          <div class="nb">${wd(n.dt)} ${fmtG(n.dt)}</div><div class="nh">${fmtH(n.dt)} ${mv(n)}</div></div>
+        <div class="cd">${left === 0 ? `<b style="font-size:16px">${t().todayPay}</b>` : `<b>${left}</b><small>${t().daysLeft}</small>`}</div>
+      </div>
+      <div style="margin-top:6px">${rest.map(e => `<div class="prow" data-t="${e.dt.getTime()}">
+        <div class="pm"><b>${t().item[c](t().gMonths[e.m - 1])}</b><div>${fmtH(e.dt)}${mv(e)}</div></div>
+        <div class="pd">${t().sdays[e.dt.getUTCDay()]} ${fmtG(e.dt)}</div>${tagFor(e)}</div>`).join('')}</div>
+      <div class="rule">${t().rule[c]}<br>${t().src} <a href="${CATS[c].url}" target="_blank" rel="noopener">${t().srcName[c]}</a></div>
+    </div>`;
+  }).join('');
+}
+function openDay(ms){
+  selected = new Date(ms); setMode(mode);
+  document.querySelector('.tabs button[data-v=cal]').click();
+}
+
+/* ===== Converter ===== */
+function convG(){
+  const v = $('gIn').value, out = $('gOut');
+  if (!v){ out.innerHTML = ''; out.style.display = 'none'; return; }
+  out.style.display = '';
+  const [y, m, d] = v.split('-').map(Number), dt = utc(y, m, d);
+  const h = toHijri(dt);
+  if (h.y < 1356 || h.y > 1500){ out.className = 'result err'; out.innerHTML = `<div class="big">${t().range}</div>`; return; }
+  out.className = 'result';
+  out.innerHTML = `<div class="big">${fmtH(dt)}</div><div class="sm">${wd(dt)} · ${fmtG(dt)}</div>`;
+}
+function convH(){
+  const d = +$('hD').value, m = +$('hM').value, y = +$('hY').value, out = $('hOut');
+  if (!y || y < 1356 || y > 1500){ out.className = 'result err'; out.innerHTML = `<div class="big">${t().range}</div>`; return; }
+  const dt = fromHijri(y, m, d);
+  if (!dt){ out.className = 'result err'; out.innerHTML = `<div class="big">${t().only29(t().hMonths[m - 1])}</div>`; return; }
+  out.className = 'result';
+  out.innerHTML = `<div class="big">${fmtG(dt)}</div><div class="sm">${wd(dt)} · ${fmtH(dt)}</div>`;
+}
+
+/* ===== Occasions ===== */
+function renderOcc(){
+  const list = [], th = toHijri(today), horizon = addDays(today, 400);
+  for (const y of [th.y, th.y + 1]) for (const [m, d, k] of HIJRI_OCC){ const dt = fromHijri(y, m, d); if (dt && dt >= today && dt <= horizon) list.push({dt, k, nat:false}); }
+  const gy = today.getUTCFullYear();
+  for (const y of [gy, gy + 1]) for (const [m, d, k] of GREG_OCC){ const dt = utc(y, m, d); if (dt >= today && dt <= horizon) list.push({dt, k, nat:true}); }
+  list.sort((a, b) => a.dt - b.dt);
+  const moon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 4.2a8 8 0 1 0 4.3 13.6A6.5 6.5 0 1 1 15.5 4.2z"/></svg>';
+  const flag = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+  $('occList').innerHTML = list.slice(0, 12).map(o => {
+    const n = Math.round((o.dt - today) / DAY);
+    return `<div class="occ-item" data-t="${o.dt.getTime()}"><div class="ic ${o.nat ? 'nat' : ''}">${o.nat ? flag : moon}</div>
+      <div class="t"><div class="n">${t().occ[o.k]}</div><div class="d">${wd(o.dt)} · ${fmtH(o.dt)} · ${fmtG(o.dt)}</div></div>
+      <div class="c">${t().inDays(n)}</div></div>`;
+  }).join('');
+}
+
+/* ===== Events ===== */
+$('grid').addEventListener('click', e => {
+  const c = e.target.closest('.cell'); if (!c || c.classList.contains('empty')) return;
+  selected = new Date(+c.dataset.t); renderCalendar();
+});
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('mH').onclick = () => setMode('h');
+$('mG').onclick = () => setMode('g');
+$('langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('lang', lang); renderAll(); };
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  window.scrollTo(0, 0);
+});
+$('occList').addEventListener('click', e => {
+  const it = e.target.closest('.occ-item'); if (!it) return;
+  openDay(+it.dataset.t);
+});
+$('payList').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const it = e.target.closest('[data-t]'); if (!it) return;
+  openDay(+it.dataset.t);
+});
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  filters[b.dataset.c] = !filters[b.dataset.c];
+  store.set('filters', JSON.stringify(filters));
+  renderChips(); renderCalendar();
+});
+$('gIn').addEventListener('input', convG);
+['hD', 'hM', 'hY'].forEach(id => $(id).addEventListener('input', convH));
+let tx = null, ty = null;
+$('grid').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, {passive:true});
+$('grid').addEventListener('touchend', e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    const forward = dx < 0; step((lang === 'ar' ? !forward : forward) ? 1 : -1);
+  }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sameDay(todayUTC(), today)){ today = todayUTC(); renderAll(); } });
+
+function renderAll(){ renderStatic(); renderChips(); renderCalendar(); renderPay(); renderOcc(); convG(); convH(); }
+
+/* init */
+$('hD').innerHTML = Array.from({length:30}, (_, i) => `<option>${i + 1}</option>`).join('');
+const th0 = toHijri(today);
+$('hD').value = th0.d; $('hY').value = th0.y;
+$('gIn').value = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, '0')}-${String(today.getUTCDate()).padStart(2, '0')}`;
+renderStatic(); $('hM').value = th0.m;
+renderAll();
+</script>
+</body>
+</html>
