@@ -1,0 +1,10 @@
+{
+  "appId": "com.saleh1324.ummalqura",
+  "appName": "تقويم أم القرى",
+  "webDir": "www",
+  "backgroundColor": "#0F2F5E",
+  "android": {
+    "backgroundColor": "#0F2F5E",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
